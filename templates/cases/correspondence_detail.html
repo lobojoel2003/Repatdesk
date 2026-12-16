@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}{{ letter.subject }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ letter.get_kind_display }} · {% if letter.direction == "in" %}received{% else %}outgoing{% endif %}</div>
+    <h1>{{ letter.subject }}</h1>
+    <p class="mb-0">{% if letter.status == "draft" %}<span class="badge warn">Draft</span>{% elif letter.status == "sent" %}<span class="badge ok">Sent {{ letter.date|date:"M j, Y" }}</span>{% else %}<span class="badge area">Received {{ letter.date|date:"M j, Y" }}</span>{% endif %}
+      <span class="muted">· <a href="{{ letter.institution.get_absolute_url }}">{{ letter.institution.name }}</a>{% if letter.case %} · <a href="{{ letter.case.get_absolute_url }}">{{ letter.case.reference }}</a>{% endif %}</span></p>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="{% url 'cases:correspondence_docx' letter.pk %}">{% icon 'download' %} Word document</a>
+    {% if perms.cases.add_document %}<a class="btn" href="{% url 'cases:document_upload' %}?correspondence={{ letter.pk }}">{% icon 'upload' %} Attach file</a>{% endif %}
+    {% if perms.cases.change_correspondence %}<a class="btn ghost" href="{% url 'cases:correspondence_update' letter.pk %}">{% icon 'edit' %} Edit</a>{% endif %}
+  </div>
+</div>
+{% if letter.protocols.all %}<div class="banner restricted">{% icon 'lock' %}<p>Restricted: {% for p in letter.protocols.all %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p></div>{% endif %}
+{% if letter.status == "draft" and perms.cases.change_correspondence %}
+<div class="banner info">{% icon 'mail' %}<p>This letter is a draft. Once it is sent, <a href="{% url 'cases:correspondence_update' letter.pk %}">record it as sent</a> with the date so any deadlines that follow from it are added to the case.</p></div>
+{% endif %}
+<div class="grid grid-main">
+  <div><div class="letter-paper">{% if letter.direction == "out" %}<div class="letterhead"><strong>{{ office.tribe_name }}</strong>{{ office.office_name }}</div>{% endif %}{{ letter.body }}</div></div>
+  <div class="stack">
+    <section class="card"><div class="card-head"><h3>Details</h3></div><div class="card-body">
+      <dl class="facts">
+        <dt>Method</dt><dd>{{ letter.get_method_display }}</dd>
+        {% if letter.contact %}<dt>Contact</dt><dd>{{ letter.contact.name }}{% if letter.contact.email %}<div class="small"><a href="mailto:{{ letter.contact.email }}">{{ letter.contact.email }}</a></div>{% endif %}</dd>{% endif %}
+        {% if letter.template_slug %}<dt>Template</dt><dd>{{ letter.template_slug }}</dd>{% endif %}
+        <dt>Recorded</dt><dd>{{ letter.created_at|date:"M j, Y" }}{% if letter.created_by %} by {{ letter.created_by|display_name }}{% endif %}</dd>
+      </dl></div></section>
+    <section class="card"><div class="card-head"><h3>Attachments</h3></div><div class="card-body flush">{% include "cases/includes/document_table.html" %}</div></section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+<nav class="tabs">
+  {% if is_coordinator %}<a href="{% url 'core:settings' %}" class="{% if section == 'office' %}active{% endif %}">Office and letterhead</a>{% endif %}
+  <a href="{% url 'core:watch_terms' %}" class="{% if section == 'terms' %}active{% endif %}">Watch terms</a>
+  {% if is_coordinator %}<a href="{% url 'core:protocols' %}" class="{% if section == 'protocols' %}active{% endif %}">Access protocols</a>
+  <a href="{% url 'core:audit' %}" class="{% if section == 'audit' %}active{% endif %}">Audit log</a>
+  <a href="{% url 'admin:index' %}">Users and rules (admin)</a>{% endif %}
+</nav>

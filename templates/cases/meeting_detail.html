@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}{{ meeting.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ meeting.get_kind_display }}</div>
+    <h1>{{ meeting.title }}</h1>
+    <p class="muted mb-0">{{ meeting.starts_at|date:"l, F j, Y, g:i A" }}{% if meeting.ends_at %} – {{ meeting.ends_at|date:"g:i A" }}{% endif %}{% if meeting.location %} · {{ meeting.location }}{% endif %}
+      · <a href="{{ meeting.institution.get_absolute_url }}">{{ meeting.institution.name }}</a>{% if meeting.case %} · <a href="{{ meeting.case.get_absolute_url }}">{{ meeting.case.reference }}</a>{% endif %}</p>
+  </div>
+  <div class="actions">
+    {% if perms.cases.add_decision %}<a class="btn primary" href="{% url 'cases:decision_create' %}?meeting={{ meeting.pk }}">{% icon 'gavel' %} Record a decision</a>{% endif %}
+    {% if perms.cases.add_correspondence %}<a class="btn" href="{% url 'letters:compose' %}?template=meeting-follow-up{% if meeting.case %}&amp;case={{ meeting.case.reference }}{% else %}&amp;institution={{ meeting.institution_id }}{% endif %}">{% icon 'mail' %} Follow-up letter</a>{% endif %}
+    {% if perms.cases.add_document %}<a class="btn" href="{% url 'cases:document_upload' %}?meeting={{ meeting.pk }}">{% icon 'upload' %} Attach file</a>{% endif %}
+    {% if perms.cases.change_meeting %}<a class="btn ghost" href="{% url 'cases:meeting_update' meeting.pk %}">{% icon 'edit' %} Edit</a>{% endif %}
+  </div>
+</div>
+{% if meeting.protocols.all %}<div class="banner restricted">{% icon 'lock' %}<p>Restricted: {% for p in meeting.protocols.all %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p></div>{% endif %}
+<div class="grid grid-main">
+  <div class="stack">
+    {% if meeting.agenda %}<section class="card"><div class="card-head"><h2>Agenda</h2></div><div class="card-body">{{ meeting.agenda|linebreaks }}</div></section>{% endif %}
+    <section class="card"><div class="card-head"><h2>Notes</h2></div><div class="card-body">{{ meeting.notes|linebreaks|default:"<p class='muted'>No notes yet.</p>" }}</div></section>
+    <section class="card"><div class="card-head"><h2>Decisions</h2></div><div class="card-body flush">
+      {% if decisions %}<table class="table">{% for d in decisions %}<tr><td><strong>{{ d.summary }}</strong> <span class="badge {% if d.outcome == 'agreed' %}ok{% elif d.outcome == 'declined' %}danger{% else %}outline{% endif %}">{{ d.get_outcome_display }}</span>
+        <div class="small muted">{{ d.decided_on|date:"M j, Y" }}{% if d.decided_by %} · {{ d.decided_by }}{% endif %}</div>{% if d.details %}<div class="small">{{ d.details|linebreaksbr }}</div>{% endif %}</td>
+        {% if perms.cases.change_decision %}<td class="right"><a class="small" href="{% url 'cases:decision_update' d.pk %}">Edit</a></td>{% endif %}</tr>{% endfor %}</table>
+      {% else %}<div class="empty">No decisions recorded for this meeting.</div>{% endif %}
+    </div></section>
+  </div>
+  <div class="stack">
+    <section class="card"><div class="card-head"><h3>Attendees</h3><span class="badge outline">{{ attendees|length }}</span></div><div class="card-body flush">
+      <table class="table">{% for a in attendees %}<tr><td><strong>{{ a.name }}</strong>{% if not a.present %} <span class="badge">Absent</span>{% endif %}<div class="small muted">{{ a.role }}{% if a.role and a.affiliation %} · {% endif %}{{ a.affiliation }}</div></td></tr>
+      {% empty %}<tr><td><div class="empty">No attendees recorded.</div></td></tr>{% endfor %}</table></div></section>
+    <section class="card"><div class="card-head"><h3>Files</h3></div><div class="card-body flush">{% include "cases/includes/document_table.html" %}</div></section>
+  </div>
+</div>
+{% endblock %}

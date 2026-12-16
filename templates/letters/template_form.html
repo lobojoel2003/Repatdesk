@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Letters</div><h1>{{ title }}</h1></div></div>
+<form method="post" novalidate>{% csrf_token %}
+<div class="grid grid-main">
+  <div class="card"><div class="card-body">
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.name %}
+      {% include "includes/field.html" with field=form.slug %}
+      {% include "includes/field.html" with field=form.kind %}
+      {% include "includes/field.html" with field=form.sort_order %}
+      {% include "includes/field.html" with field=form.description wide=True %}
+      {% include "includes/field.html" with field=form.subject wide=True %}
+      {% include "includes/field.html" with field=form.body wide=True %}
+      {% include "includes/field.html" with field=form.active %}
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">{% icon 'check' %} Save template</button><a class="btn ghost" href="{{ cancel_url }}">Cancel</a></div>
+  </div></div>
+  <section class="card"><div class="card-head"><h3>Placeholders</h3></div><div class="card-body small">
+    <p class="muted">Write <span class="mono">{% templatetag openvariable %} name {% templatetag closevariable %}</span>. You can also use <span class="mono">{% templatetag openblock %} if name {% templatetag closeblock %}…{% templatetag openblock %} endif {% templatetag closeblock %}</span>, <span class="mono">firstof</span> and filters such as <span class="mono">|default:"…"</span>.</p>
+    <dl class="facts">{% for key, help in placeholders %}<dt class="mono">{{ key }}</dt><dd>{{ help }}</dd>{% endfor %}</dl>
+  </div></section>
+</div>
+</form>
+{% endblock %}

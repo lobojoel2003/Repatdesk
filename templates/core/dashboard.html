@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ today|date:"l, F j, Y" }}</div>
+    <h1>{{ office.office_name }}</h1>
+    <p class="muted mb-0">{{ office.tribe_name }}</p>
+  </div>
+  <div class="actions">
+    {% if perms.cases.add_correspondence %}<a class="btn" href="{% url 'letters:compose' %}">{% icon 'mail' %} Draft a letter</a>{% endif %}
+    {% if perms.cases.add_case %}<a class="btn primary" href="{% url 'cases:case_create' %}">{% icon 'plus' %} Open a case</a>{% endif %}
+  </div>
+</div>
+
+{% if needs_setup and is_coordinator %}
+<div class="banner">
+  {% icon 'flag' %}
+  <div><strong>Finish setting up.</strong>
+    <p>Add your tribe's name and letterhead in <a href="{% url 'core:settings' %}">Settings</a>, then add the names and places to watch for in <a href="{% url 'core:watch_terms' %}">Watch terms</a>, so new notices that name the tribe are flagged.</p></div>
+</div>
+{% endif %}
+
+<div class="stats">
+  <a class="stat clay" href="{% url 'notices:list' %}"><div class="value">{{ stats.inbox }}</div><div class="label">New notices to triage</div></a>
+  <a class="stat" href="{% url 'cases:case_list' %}"><div class="value">{{ stats.open_cases }}</div><div class="label">Open cases · {{ stats.institutions }} institution{{ stats.institutions|pluralize }}</div></a>
+  <a class="stat danger" href="{% url 'cases:deadline_list' %}"><div class="value">{{ stats.overdue }}</div><div class="label">Overdue dates</div></a>
+  <a class="stat sky" href="{% url 'cases:deadline_list' %}"><div class="value">{{ stats.due_14 }}</div><div class="label">Dates in the next 14 days</div></a>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Needs attention</h2><a class="small" href="{% url 'cases:deadline_list' %}">All dates →</a></div>
+      <div class="card-body flush">
+        {% if overdue or soon %}
+        <ul class="deadlines">
+          {% for d in overdue %}{% include "includes/deadline_row.html" with show_case=True %}{% endfor %}
+          {% for d in soon %}{% include "includes/deadline_row.html" with show_case=True %}{% endfor %}
+        </ul>
+        {% else %}<div class="empty">{% icon 'check' %}Nothing due in the next three weeks.</div>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>New notices</h2><a class="small" href="{% url 'notices:list' %}">Open the inbox →</a></div>
+      <div class="card-body flush">
+        {% for n in inbox %}{% include "includes/notice_row.html" %}{% empty %}
+        <div class="empty">{% icon 'inbox' %}No new notices name the tribe or its areas.</div>{% endfor %}
+      </div>
+      <div class="card-foot muted">
+        {% if last_sync %}Last checked the Federal Register {{ last_sync.started_at|timesince }} ago
+          {% if last_sync.status == "failed" %}<span class="badge danger">Failed</span>{% endif %}
+          · <a href="{% url 'notices:sync' %}">Sync history</a>
+        {% else %}The Federal Register has not been checked yet. <a href="{% url 'notices:sync' %}">Run a sync</a>.{% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h3>Open cases by stage</h3></div>
+      <div class="card-body">
+        <ul class="bar-list">
+          {% for label, n, value in status_counts %}
+          <li><a href="{% url 'cases:case_list' %}?status={{ value }}">{{ label }}</a>
+            <svg class="bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="8" rx="4"/>{% if n %}<rect class="fill" height="8" rx="4" width="{% widthratio n stats.open_cases 100 %}"/>{% endif %}</svg>
+            <span class="right">{{ n }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Coming up</h3>{% if perms.cases.add_meeting %}<a class="small" href="{% url 'cases:meeting_create' %}">Add meeting</a>{% endif %}</div>
+      <div class="card-body flush">
+        {% if meetings %}
+        <ul class="deadlines">
+          {% for m in meetings %}
+          <li class="deadline">
+            <div class="datebox"><div class="m">{{ m.starts_at|date:"M" }}</div><div class="d">{{ m.starts_at|date:"j" }}</div><div class="y">{{ m.starts_at|date:"g:i A" }}</div></div>
+            <div><div class="label"><a href="{{ m.get_absolute_url }}">{{ m.title }}</a></div>
+              <div class="meta">{{ m.institution.name|truncatechars:40 }}{% if m.case %} · {{ m.case.reference }}{% endif %}</div></div>
+            <div></div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<div class="empty">{% icon 'calendar' %}No meetings in the next 30 days.</div>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Recent letters</h3></div>
+      <div class="card-body flush">
+        {% if recent_letters %}
+        <table class="table">
+          {% for l in recent_letters %}
+          <tr><td class="title-cell"><a href="{{ l.get_absolute_url }}">{{ l.subject|truncatechars:52 }}</a>
+            <div class="small muted">{{ l.institution.name|truncatechars:40 }} · {% if l.status == "draft" %}<span class="badge warn">Draft</span>{% else %}{{ l.date|date:"M j" }}{% endif %}</div></td></tr>
+          {% endfor %}
+        </table>
+        {% else %}<div class="empty">{% icon 'mail' %}No letters yet.</div>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

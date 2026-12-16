@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}{{ institution.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ institution.get_kind_display }}{% if institution.location %} · {{ institution.location }}{% endif %}</div>
+    <h1>{{ institution.name }}</h1>
+    <p class="muted mb-0">{{ open_cases|length }} open case{{ open_cases|length|pluralize }} · {{ counts.letters }} letter{{ counts.letters|pluralize }} · {{ counts.meetings }} meeting{{ counts.meetings|pluralize }} · {{ counts.decisions }} decision{{ counts.decisions|pluralize }}</p>
+  </div>
+  <div class="actions">
+    {% if perms.cases.add_correspondence %}
+    <details class="menu">
+      <summary class="btn primary">{% icon 'mail' %} Draft a letter</summary>
+      <div class="menu-items">
+        {% for t in templates %}<a href="{% url 'letters:compose' %}?template={{ t.slug }}&amp;institution={{ institution.pk }}">{{ t.name }}<small>{{ t.description|truncatechars:70 }}</small></a>{% endfor %}
+        <a href="{% url 'cases:correspondence_create' %}?institution={{ institution.pk }}">Log a letter or email<small>Record something already sent or received</small></a>
+      </div>
+    </details>
+    {% endif %}
+    {% if perms.cases.add_meeting %}<a class="btn" href="{% url 'cases:meeting_create' %}?institution={{ institution.pk }}">{% icon 'users' %} Meeting</a>{% endif %}
+    {% if perms.cases.add_decision %}<a class="btn" href="{% url 'cases:decision_create' %}?institution={{ institution.pk }}">{% icon 'gavel' %} Decision</a>{% endif %}
+    {% if perms.cases.add_case %}<a class="btn" href="{% url 'cases:case_create' %}?institution={{ institution.pk }}">{% icon 'folder' %} Case</a>{% endif %}
+    {% if perms.cases.change_institution %}<a class="btn ghost" href="{% url 'cases:institution_update' institution.pk %}">{% icon 'edit' %} Edit</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Cases</h2></div>
+      <div class="card-body flush">
+        <table class="table">
+          {% for c in open_cases %}
+          <tr><td class="title-cell"><a href="{{ c.get_absolute_url }}">{{ c.title|truncatechars:70 }}</a><div class="small muted mono">{{ c.reference }}</div></td>
+            <td><span class="badge status-{{ c.status }}">{{ c.get_status_display }}</span>{% if c.protocols.all %} <span class="badge lock">{% icon 'lock' %}</span>{% endif %}</td>
+            <td class="nowrap small muted">{{ c.opened_on|date:"M j, Y" }}</td></tr>
+          {% empty %}<tr><td><div class="empty">No open cases.</div></td></tr>{% endfor %}
+        </table>
+        {% if closed_cases %}<details class="card-foot"><summary>{{ closed_cases|length }} closed case{{ closed_cases|length|pluralize }}</summary>
+          <ul>{% for c in closed_cases %}<li><a href="{{ c.get_absolute_url }}">{{ c.reference }}</a> {{ c.title }} · {{ c.get_status_display }}</li>{% endfor %}</ul></details>{% endif %}
+      </div>
+    </section>
+
+    <section class="card" id="timeline">
+      <div class="card-head"><h2>Every letter, meeting and decision</h2></div>
+      <div class="card-body flush">{% include "includes/timeline.html" with show_case=True %}</div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" id="contacts">
+      <div class="card-head"><h3>Contacts</h3>{% if perms.cases.add_contact %}<a class="small" href="{% url 'cases:contact_create' institution.pk %}">Add</a>{% endif %}</div>
+      <div class="card-body flush">
+        <table class="table">
+        {% for c in contacts %}
+          <tr><td><strong>{{ c.name }}</strong>{% if c.is_primary %} <span class="badge juniper">Primary</span>{% endif %}{% if not c.active %} <span class="badge">Inactive</span>{% endif %}
+            <div class="small muted">{{ c.title }}</div>
+            <div class="small">{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.phone %} · {{ c.phone }}{% endif %}</div></td>
+            {% if perms.cases.change_contact %}<td class="right"><a class="small" href="{% url 'cases:contact_update' c.pk %}">Edit</a></td>{% endif %}</tr>
+        {% empty %}<tr><td><div class="empty">No contacts yet.</div></td></tr>{% endfor %}
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>People met</h3><span class="muted small">From meeting attendance</span></div>
+      <div class="card-body flush">
+        {% if people %}
+        <table class="table">
+          {% for p in people %}<tr><td><strong>{{ p.name }}</strong><div class="small muted">{{ p.role }}{% if p.role and p.affiliation %} · {% endif %}{{ p.affiliation|truncatechars:36 }}</div></td><td class="right small nowrap">{{ p.meetings }} meeting{{ p.meetings|pluralize }}</td></tr>{% endfor %}
+        </table>
+        {% else %}<div class="empty">No meetings recorded.</div>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>About</h3></div>
+      <div class="card-body">
+        <dl class="facts">
+          {% if institution.address %}<dt>Address</dt><dd>{{ institution.address|linebreaksbr }}</dd>{% endif %}
+          {% if institution.website %}<dt>Website</dt><dd><a href="{{ institution.website }}" rel="noopener noreferrer" target="_blank">{{ institution.website|truncatechars:36 }}</a></dd>{% endif %}
+          {% if institution.aliases %}<dt>Also known as</dt><dd>{{ institution.aliases|join:"; " }}</dd>{% endif %}
+        </dl>
+        {% if institution.notes %}<p class="mt small">{{ institution.notes|linebreaksbr }}</p>{% endif %}
+      </div>
+    </section>
+
+    {% if notices %}
+    <section class="card">
+      <div class="card-head"><h3>Notices</h3></div>
+      <div class="card-body flush"><table class="table">
+        {% for n in notices %}<tr><td><a href="{{ n.get_absolute_url }}">{{ n.document_number }}</a><div class="small muted">{{ n.get_notice_type_display }} · {{ n.publication_date|date:"M j, Y" }}</div></td></tr>{% endfor %}
+      </table></div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h3>Documents</h3>{% if perms.cases.add_document %}<a class="small" href="{% url 'cases:document_upload' %}?institution={{ institution.pk }}">Upload</a>{% endif %}</div>
+      <div class="card-body flush">{% include "cases/includes/document_table.html" %}</div>
+    </section>
+  </div>
+</div>
+{% endblock %}

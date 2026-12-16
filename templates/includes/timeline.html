@@ -1,0 +1,42 @@
+{% load repatdesk_tags %}{% if timeline %}
+<ol class="timeline">
+{% for e in timeline %}
+  {% with o=e.obj %}
+  {% if e.type == "letter" %}
+  <li class="tl-item letter{% if o.direction == 'in' %} letter-in{% endif %}">
+    <span class="tl-dot">{% if o.direction == 'in' %}{% icon 'mail-in' %}{% else %}{% icon 'mail' %}{% endif %}</span>
+    <div>
+      <div class="tl-title"><a href="{{ o.get_absolute_url }}">{{ o.subject }}</a>
+        {% if o.status == "draft" %}<span class="badge warn">Draft</span>{% endif %}
+        {% if o.protocols.all %}<span class="badge lock">{% icon 'lock' %} Restricted</span>{% endif %}</div>
+      <div class="tl-meta">{{ o.get_kind_display }} · {% if o.status == 'draft' %}not sent yet{% else %}{% if o.direction == 'in' %}received{% else %}sent{% endif %} {{ o.date|date:"M j, Y" }} by {{ o.get_method_display|lower }}{% endif %}{% if show_case and o.case %} · <a href="{{ o.case.get_absolute_url }}">{{ o.case.reference }}</a>{% endif %}{% if o.contact %} · {{ o.contact.name }}{% endif %}</div>
+    </div>
+  </li>
+  {% elif e.type == "meeting" %}
+  <li class="tl-item meeting">
+    <span class="tl-dot">{% icon 'users' %}</span>
+    <div>
+      <div class="tl-title"><a href="{{ o.get_absolute_url }}">{{ o.title }}</a>
+        {% if o.protocols.all %}<span class="badge lock">{% icon 'lock' %} Restricted</span>{% endif %}</div>
+      <div class="tl-meta">{{ o.get_kind_display }} · {{ o.starts_at|date:"M j, Y, g:i A" }}{% if o.location %} · {{ o.location }}{% endif %}{% if show_case and o.case %} · <a href="{{ o.case.get_absolute_url }}">{{ o.case.reference }}</a>{% endif %}</div>
+      {% if o.attendees.all %}<div class="people">{% for a in o.attendees.all %}<span class="person" title="{{ a.affiliation }}{% if a.role %} · {{ a.role }}{% endif %}">{{ a.name }}</span>{% endfor %}</div>{% endif %}
+    </div>
+  </li>
+  {% else %}
+  <li class="tl-item decision">
+    <span class="tl-dot">{% icon 'gavel' %}</span>
+    <div>
+      <div class="tl-title">{{ o.summary }} <span class="badge {% if o.outcome == 'agreed' %}ok{% elif o.outcome == 'declined' %}danger{% else %}outline{% endif %}">{{ o.get_outcome_display }}</span>
+        {% if o.protocols.all %}<span class="badge lock">{% icon 'lock' %} Restricted</span>{% endif %}</div>
+      <div class="tl-meta">Decision · {{ o.decided_on|date:"M j, Y" }}{% if o.decided_by %} · {{ o.decided_by }}{% endif %}{% if o.meeting %} · at <a href="{{ o.meeting.get_absolute_url }}">{{ o.meeting.title }}</a>{% endif %}{% if show_case and o.case %} · <a href="{{ o.case.get_absolute_url }}">{{ o.case.reference }}</a>{% endif %}
+        {% if perms.cases.change_decision %} · <a href="{% url 'cases:decision_update' o.pk %}">Edit</a>{% endif %}</div>
+      {% if o.details %}<div class="tl-body">{{ o.details|linebreaksbr }}</div>{% endif %}
+    </div>
+  </li>
+  {% endif %}
+  {% endwith %}
+{% endfor %}
+</ol>
+{% else %}
+<div class="empty">{% icon 'list' %}No letters, meetings or decisions recorded yet.</div>
+{% endif %}

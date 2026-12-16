@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}{{ case.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><span class="mono">{{ case.reference }}</span> · {{ case.get_kind_display }}</div>
+    <h1>{{ case.title }}</h1>
+    <p class="mb-0"><span class="badge status-{{ case.status }}">{{ case.get_status_display }}</span>
+      {% if case.priority == "high" %}<span class="badge danger">High priority</span>{% endif %}
+      <span class="muted">· <a href="{{ case.institution.get_absolute_url }}">{{ case.institution.name }}</a> · opened {{ case.opened_on|date:"M j, Y" }}{% if case.lead %} · lead {{ case.lead|display_name }}{% endif %}</span></p>
+  </div>
+  <div class="actions">
+    {% if perms.cases.add_correspondence %}
+    <details class="menu">
+      <summary class="btn primary">{% icon 'mail' %} Draft a letter</summary>
+      <div class="menu-items">
+        {% for t in templates %}<a href="{% url 'letters:compose' %}?template={{ t.slug }}&amp;case={{ case.reference }}">{{ t.name }}<small>{{ t.description|truncatechars:70 }}</small></a>{% endfor %}
+        <a href="{% url 'cases:correspondence_create' %}?case={{ case.reference }}">Log a letter or email<small>Record something already sent or received</small></a>
+      </div>
+    </details>
+    {% endif %}
+    {% if perms.cases.add_meeting %}<a class="btn" href="{% url 'cases:meeting_create' %}?case={{ case.reference }}">{% icon 'users' %} Meeting</a>{% endif %}
+    {% if perms.cases.add_decision %}<a class="btn" href="{% url 'cases:decision_create' %}?case={{ case.reference }}">{% icon 'gavel' %} Decision</a>{% endif %}
+    {% if perms.cases.add_document %}<a class="btn" href="{% url 'cases:document_upload' %}?case={{ case.reference }}">{% icon 'upload' %} Document</a>{% endif %}
+    {% if perms.cases.change_case %}<a class="btn ghost" href="{% url 'cases:case_update' case.reference %}">{% icon 'edit' %} Edit</a>{% endif %}
+  </div>
+</div>
+
+{% if protocols %}
+<div class="banner restricted">{% icon 'lock' %}<p>Restricted under {% for p in protocols %}<strong>{{ p.name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}. Only people holding {% if protocols|length > 1 %}every one of these protocols{% else %}this protocol{% endif %} can see this case, and viewing it is recorded in the audit log.</p></div>
+{% endif %}
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card" id="dates">
+      <div class="card-head"><h2>Dates</h2><span class="muted small">Computed from the notice and letters on this case</span></div>
+      <div class="card-body flush">
+        {% if open_deadlines %}
+        <ul class="deadlines">{% for d in open_deadlines %}{% include "includes/deadline_row.html" %}{% endfor %}</ul>
+        {% else %}<div class="empty">{% icon 'check' %}No open dates.</div>{% endif %}
+        {% if done_deadlines %}
+        <details class="card-foot"><summary>{{ done_deadlines|length }} completed or passed</summary>
+          <ul class="deadlines">{% for d in done_deadlines %}{% include "includes/deadline_row.html" %}{% endfor %}</ul></details>
+        {% endif %}
+      </div>
+      {% if perms.cases.add_deadline %}
+      <div class="card-foot">
+        <form class="inline-form" method="post" action="{% url 'cases:deadline_add' case.reference %}">{% csrf_token %}
+          <div class="field"><label class="small muted" for="id_label">Add a date</label>{{ deadline_form.label }}</div>
+          <div class="field"><label class="small muted" for="id_due_date">Due</label>{{ deadline_form.due_date }}</div>
+          <button class="btn" type="submit">{% icon 'plus' %} Add</button>
+        </form>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card" id="timeline">
+      <div class="card-head"><h2>Letters, meetings and decisions</h2></div>
+      <div class="card-body flush">{% include "includes/timeline.html" %}</div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h3>About this case</h3></div>
+      <div class="card-body">
+        <dl class="facts">
+          <dt>Institution</dt><dd><a href="{{ case.institution.get_absolute_url }}">{{ case.institution.name }}</a></dd>
+          {% if case.ancestors_count is not None %}<dt>Ancestors (MNI)</dt><dd>{{ case.ancestors_count }}</dd>{% endif %}
+          {% if case.funerary_objects_count is not None %}<dt>Funerary objects</dt><dd>{{ case.funerary_objects_count }}</dd>{% endif %}
+          {% if case.notice_submitted_on %}<dt>Notice submitted</dt><dd>{{ case.notice_submitted_on|date:"M j, Y" }}</dd>{% endif %}
+          {% if case.closed_on %}<dt>Closed</dt><dd>{{ case.closed_on|date:"M j, Y" }}</dd>{% endif %}
+        </dl>
+        {% if case.summary %}<p class="mt small">{{ case.summary|linebreaksbr }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Federal Register notices</h3></div>
+      <div class="card-body flush">
+        {% for n in notices %}
+        <div class="notice-row"><div>
+          <span class="badge outline">{{ n.get_notice_type_display|cut:"Notice of " }}</span>{% if n.is_correction %} <span class="badge warn">Correction</span>{% endif %}
+          <h3><a href="{{ n.get_absolute_url }}">{{ n.document_number }}</a></h3>
+          <div class="small muted">Published {{ n.publication_date|date:"M j, Y" }}{% if n.earliest_transfer_date %} · transfer from {{ n.earliest_transfer_date|date:"M j, Y" }}{% endif %}</div>
+        </div></div>
+        {% empty %}<div class="empty">No notice linked. Link one from the <a href="{% url 'notices:list' %}">notice inbox</a>.</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Documents</h3>{% if perms.cases.add_document %}<a class="small" href="{% url 'cases:document_upload' %}?case={{ case.reference }}">Upload</a>{% endif %}</div>
+      <div class="card-body flush">
+        {% include "cases/includes/document_table.html" %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

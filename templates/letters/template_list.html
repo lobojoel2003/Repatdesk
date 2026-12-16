@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Letter templates{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Letters</div><h1>Letter templates</h1><p class="muted mb-0">Built-in templates for consultation and repatriation requests. Coordinators can adapt them to the office's own voice and legal advice.</p></div>
+  {% if is_coordinator %}<a class="btn primary" href="{% url 'letters:template_create' %}">{% icon 'plus' %} New template</a>{% endif %}
+</div>
+<div class="card"><div class="card-body flush"><table class="table">
+  <thead><tr><th>Template</th><th>Creates</th><th></th></tr></thead>
+  <tbody>{% for t in templates %}
+    <tr><td class="title-cell"><a href="{% url 'letters:compose' %}?template={{ t.slug }}">{{ t.name }}</a>{% if not t.active %} <span class="badge">Inactive</span>{% endif %}{% if t.is_builtin %} <span class="badge outline">Built in</span>{% endif %}
+      <div class="small muted">{{ t.description }}</div></td>
+      <td>{{ t.get_kind_display }}</td>
+      <td class="right nowrap"><a class="btn small" href="{% url 'letters:compose' %}?template={{ t.slug }}">Use</a>
+        {% if is_coordinator %}<a class="btn small ghost" href="{% url 'letters:template_update' t.slug %}">Edit</a>{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% endblock %}

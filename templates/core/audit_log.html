@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Office</div><h1>Audit log</h1><p class="muted mb-0">Every change, sign-in, restricted view and document download. Entries cannot be edited or deleted.</p></div></div>
+{% include "core/settings_nav.html" %}
+<form class="filters" method="get">
+  <div><label for="aa">Action</label><select id="aa" name="action" data-autosubmit><option value="">All</option>{% for v, l in actions %}<option value="{{ v }}" {% if filters.action == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="au">User</label><input id="au" type="search" name="user" value="{{ filters.user }}"></div>
+  <div><button class="btn" type="submit">Filter</button></div>
+</form>
+<div class="card"><div class="card-body flush"><table class="table">
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>From</th></tr></thead>
+  <tbody>{% for e in page_obj %}
+    <tr><td class="nowrap small">{{ e.created_at|date:"M j, Y H:i:s" }}</td><td>{{ e.username }}</td>
+      <td><span class="badge {% if e.action == 'delete' or e.action == 'login_failed' %}danger{% elif e.action == 'download' or e.action == 'view' %}lock{% elif e.action == 'create' %}ok{% else %}outline{% endif %}">{{ e.get_action_display }}</span></td>
+      <td>{{ e.object_repr|truncatechars:80 }}<div class="small muted">{{ e.object_type }}</div></td><td class="small muted">{{ e.ip_address|default:"" }}</td></tr>
+  {% empty %}<tr><td colspan="5"><div class="empty">No events.</div></td></tr>{% endfor %}</tbody>
+</table></div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

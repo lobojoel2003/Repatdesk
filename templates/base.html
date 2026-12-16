@@ -1,0 +1,74 @@
+{% load static repatdesk_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Repatdesk{% endblock %} · {{ office.office_name|default:"Repatdesk" }}</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/repatdesk.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% include "includes/icon_sprite.html" %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'core:dashboard' %}">
+      <img src="{% static 'img/logo.svg' %}" alt="">
+      <div><strong>Repatdesk</strong><span>{{ office.tribe_name|truncatechars:28 }}</span></div>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="{% nav_active '/' %}" href="{% url 'core:dashboard' %}">{% icon 'home' %} Overview</a>
+      <a class="{% nav_active '/notices/' %}" href="{% url 'notices:list' %}">{% icon 'inbox' %} Notices
+        {% if nav_inbox_count %}<span class="count" title="New notices to triage">{{ nav_inbox_count }}</span>{% endif %}</a>
+      <a class="{% nav_active '/cases/' %}" href="{% url 'cases:case_list' %}">{% icon 'folder' %} Cases</a>
+      <a class="{% nav_active '/dates/' %}" href="{% url 'cases:deadline_list' %}">{% icon 'clock' %} Dates
+        {% if nav_overdue_count %}<span class="count danger" title="Overdue">{{ nav_overdue_count }}</span>{% endif %}</a>
+      <a class="{% nav_active '/institutions/' %}" href="{% url 'cases:institution_list' %}">{% icon 'building' %} Institutions</a>
+      <div class="nav-label">Write</div>
+      <a class="{% nav_active '/letters/compose/' %}" href="{% url 'letters:compose' %}">{% icon 'mail' %} Draft a letter</a>
+      <a class="{% nav_active '/letters/templates/' %}" href="{% url 'letters:template_list' %}">{% icon 'book' %} Letter templates</a>
+      <a class="{% nav_active '/calendar/' %}" href="{% url 'feeds:settings' %}">{% icon 'calendar' %} Calendar feed</a>
+      {% if perms.core.view_watchterm %}
+      <div class="nav-label">Office</div>
+      <a class="{% nav_active '/settings/terms/' %}" href="{% url 'core:watch_terms' %}">{% icon 'flag' %} Watch terms</a>
+      {% endif %}
+      {% if is_coordinator %}
+      <a class="{% nav_active '/settings/protocols/' %}" href="{% url 'core:protocols' %}">{% icon 'lock' %} Access protocols</a>
+      <a class="{% if request.path == '/settings/' %}active{% endif %}" href="{% url 'core:settings' %}">{% icon 'settings' %} Settings</a>
+      <a class="{% nav_active '/settings/audit/' %}" href="{% url 'core:audit' %}">{% icon 'shield' %} Audit log</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-foot">
+      <div>Data stays on this server.</div>
+      <div><a href="{% url 'healthz' %}">v{{ build.label }}</a></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <form class="search" action="{% url 'core:search' %}" method="get" role="search">
+        {% icon 'search' %}
+        <label class="sr-only" for="q">Search</label>
+        <input id="q" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search notices, cases, letters, meetings…">
+      </form>
+      <div class="who">
+        <a href="{% url 'password_change' %}" class="nowrap">{{ user|display_name }}</a>
+        <span class="avatar" aria-hidden="true">{{ user|initials }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+          <button class="btn ghost small" type="submit" title="Sign out">{% icon 'logout' %}<span class="sr-only">Sign out</span></button>
+        </form>
+      </div>
+    </header>
+    <main class="content" id="content">
+      {% if messages %}
+      <ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+<script src="{% static 'js/repatdesk.js' %}" defer></script>
+</body>
+</html>

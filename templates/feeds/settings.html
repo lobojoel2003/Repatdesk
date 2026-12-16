@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Calendar feed{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Calendar feed</h1><p class="muted mb-0">Subscribe to your dates and meetings in Outlook, Google Calendar or Apple Calendar.</p></div></div>
+<div class="grid grid-2">
+  <section class="card"><div class="card-head"><h2>Your private link</h2></div><div class="card-body">
+    <div class="field"><label for="feed-url">Calendar address (iCalendar)</label><input id="feed-url" type="text" readonly value="{{ feed_url }}"></div>
+    <div class="actions"><button class="btn primary" type="button" data-copy="#feed-url">Copy link</button>
+      <form method="post" action="{% url 'feeds:regenerate' %}" data-confirm="Create a new link? Calendars using the old link will stop updating.">{% csrf_token %}<button class="btn" type="submit">{% icon 'refresh' %} New link</button></form></div>
+    <p class="small muted mt">{% if token.last_used_at %}Last fetched {{ token.last_used_at|timesince }} ago.{% else %}Not used yet.{% endif %} Treat this link like a password: anyone with it can see your dates.</p>
+  </div></section>
+  <section class="card"><div class="card-head"><h2>What the feed shares</h2></div><div class="card-body small">
+    <p>A calendar app keeps a copy of the feed on its own servers, so the feed carries only what is needed to plan:</p>
+    <ul><li>case reference, date label and institution name</li><li>meeting title, time, place and institution</li><li>a link back to Repatdesk</li></ul>
+    <p>It never includes case summaries, notes, agendas, attendees, letters or documents. Dates on restricted cases appear only as “restricted case date”.</p>
+  </div></section>
+</div>
+{% endblock %}

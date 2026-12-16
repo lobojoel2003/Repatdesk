@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Sync history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Federal Register</div><h1>Sync history</h1>
+    <p class="muted mb-0">Repatdesk checks the Federal Register's public API once a day for NAGPRA notices published by the National Park Service.</p></div>
+  {% if perms.notices.add_syncrun %}
+  <form method="post">{% csrf_token %}<button class="btn primary" type="submit">{% icon 'refresh' %} Check now</button></form>
+  {% endif %}
+</div>
+<div class="card"><div class="card-body flush">
+  <table class="table">
+    <thead><tr><th>Started</th><th>Status</th><th>Trigger</th><th>Since</th><th>Fetched</th><th>New</th><th>Matching</th><th>Cases opened</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr><td class="nowrap">{{ r.started_at|date:"M j, Y g:i A" }}</td>
+        <td>{% if r.status == "success" %}<span class="badge ok">Succeeded</span>{% elif r.status == "failed" %}<span class="badge danger" title="{{ r.error }}">Failed</span>{% else %}<span class="badge warn">Running</span>{% endif %}
+          {% if r.error %}<div class="small muted">{{ r.error|truncatechars:120 }}</div>{% endif %}</td>
+        <td>{{ r.trigger }}</td><td class="nowrap">{{ r.since|date:"M j, Y" }}</td>
+        <td>{{ r.fetched }}</td><td>{{ r.created }}</td><td>{{ r.matched }}</td><td>{{ r.cases_opened }}</td></tr>
+    {% empty %}<tr><td colspan="8"><div class="empty">No syncs yet.</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

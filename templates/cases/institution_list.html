@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Institutions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Institutions</h1><p class="muted mb-0">Museums, universities and agencies the office works with. Each has one page with every letter, meeting, attendee and decision.</p></div>
+  {% if perms.cases.add_institution %}<a class="btn primary" href="{% url 'cases:institution_create' %}">{% icon 'plus' %} Add institution</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <div class="grow"><label for="iq">Search</label><input id="iq" type="search" name="q" value="{{ filters.q }}" placeholder="Name, city or state"></div>
+  <div><label for="ik">Kind</label><select id="ik" name="kind" data-autosubmit><option value="">All</option>
+    {% for v, l in kinds %}<option value="{{ v }}" {% if filters.kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="is">Sort</label><select id="is" name="sort" data-autosubmit><option value="">Name</option><option value="active" {% if filters.sort == "active" %}selected{% endif %}>Most open cases</option></select></div>
+  <div><button class="btn" type="submit">Filter</button></div>
+</form>
+<div class="card"><div class="card-body flush">
+  <table class="table">
+    <thead><tr><th>Institution</th><th>Kind</th><th>Location</th><th>Open cases</th><th>All cases</th><th>Last letter</th></tr></thead>
+    <tbody>
+    {% for i in page_obj %}
+      <tr><td class="title-cell"><a href="{{ i.get_absolute_url }}">{{ i.name }}</a></td>
+        <td>{{ i.get_kind_display }}</td><td>{{ i.location|default:"—" }}</td>
+        <td>{% if i.open_cases %}<span class="badge juniper">{{ i.open_cases }}</span>{% else %}0{% endif %}</td>
+        <td>{{ i.total_cases }}</td><td class="nowrap">{{ i.last_letter|date:"M j, Y"|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty">{% icon 'building' %}No institutions yet. They are added automatically when a case is opened from a notice.</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

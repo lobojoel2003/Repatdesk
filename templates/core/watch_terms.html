@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Watch terms{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Office</div><h1>Watch terms</h1>
+  <p class="muted mb-0">Notices that contain a tribe name are flagged <span class="badge named">Names the tribe</span>; notices that mention a state, county or place you claim are flagged <span class="badge area">Claimed area</span>. Matching ignores case and respects whole words.</p></div>
+  {% if can_edit %}<form method="post" action="{% url 'core:rematch' %}">{% csrf_token %}<button class="btn" type="submit">{% icon 'refresh' %} Re-run matching</button></form>{% endif %}
+</div>
+{% include "core/settings_nav.html" %}
+<div class="grid grid-main">
+  <div class="stack">
+  {% for label, items in grouped %}
+    <section class="card"><div class="card-head"><h3>{{ label }}</h3><span class="badge outline">{{ items|length }}</span></div>
+      <div class="card-body flush">
+        {% if items %}<table class="table">{% for t in items %}
+          <tr><td><strong>{{ t.term }}</strong>{% if t.notes %}<div class="small muted">{{ t.notes }}</div>{% endif %}</td>
+            {% if can_edit %}<td class="right"><form method="post" action="{% url 'core:watch_term_delete' t.pk %}" data-confirm="Stop watching for “{{ t.term }}”?">{% csrf_token %}<button class="btn link small danger" type="submit">Remove</button></form></td>{% endif %}</tr>
+        {% endfor %}</table>
+        {% else %}<div class="empty small">None yet.</div>{% endif %}
+      </div></section>
+  {% endfor %}
+  </div>
+  {% if can_edit %}
+  <section class="card"><div class="card-head"><h3>Add a term</h3></div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+      <button class="btn primary" type="submit">{% icon 'plus' %} Add</button>
+    </form>
+    <p class="small muted mt">Include current and former names, and spellings used in older notices. Use <em>Exclude</em> for names that contain yours but belong to another nation.</p>
+  </div></section>
+  {% endif %}
+</div>
+{% endblock %}

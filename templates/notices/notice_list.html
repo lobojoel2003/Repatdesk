@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Notices{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Federal Register</div>
+    <h1>NAGPRA notices</h1>
+    <p class="muted mb-0">Pulled daily from the Federal Register and matched against your <a href="{% url 'core:watch_terms' %}">watch terms</a>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'notices:sync' %}">{% icon 'refresh' %} Sync history</a>
+  </div>
+</div>
+
+<nav class="tabs">
+  {% for key, label in views.items %}
+  <a href="?view={{ key }}" class="{% if view == key %}active{% endif %}">{{ label }}{% if key == "inbox" %}<span class="n">{{ counts.inbox }}</span>{% elif key == "matched" %}<span class="n">{{ counts.matched }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+<form class="filters" method="get">
+  <input type="hidden" name="view" value="{{ view }}">
+  <div class="grow"><label for="nq">Search the text of every notice</label><input id="nq" type="search" name="q" value="{{ q }}" placeholder="e.g. a county, a museum or &quot;shell beads&quot;"></div>
+  <div><label for="ntype">Type</label>
+    <select id="ntype" name="type" data-autosubmit><option value="">All types</option>
+      {% for value, label in types %}<option value="{{ value }}" {% if filters.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div><label for="nmatch">Match</label>
+    <select id="nmatch" name="match" data-autosubmit><option value="">Any</option>
+      <option value="named" {% if filters.match == "named" %}selected{% endif %}>Names the tribe</option>
+      <option value="area" {% if filters.match == "area" %}selected{% endif %}>Claimed area only</option>
+    </select></div>
+  <div><button class="btn" type="submit">{% icon 'search' %} Search</button></div>
+</form>
+
+<div class="card">
+  <div class="card-body flush">
+    {% for n in page_obj %}{% include "includes/notice_row.html" %}{% empty %}
+      <div class="empty">{% icon 'inbox' %}
+        {% if view == "inbox" %}Nothing to triage. New notices that name the tribe or its areas appear here.{% else %}No notices match.{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% include "includes/pagination.html" %}
+</div>
+<p class="footer-note">{% if last_sync %}Last sync {{ last_sync.started_at|date:"M j, Y g:i A" }} ({{ last_sync.get_status_display|lower }}).{% endif %}
+  Notices are public documents. Everything your office adds stays on this server.</p>
+{% endblock %}

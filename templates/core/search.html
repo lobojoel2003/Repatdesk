@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Search</h1>
+  <p class="muted mb-0">{% if q %}{{ total }} result{{ total|pluralize }} for “{{ q }}”. Use quotes for exact phrases and a minus sign to exclude a word.{% else %}Search across notices, cases, institutions, letters, meetings and decisions.{% endif %}</p></div></div>
+<form class="filters" method="get"><div class="grow"><label for="sq">Search</label><input id="sq" type="search" name="q" value="{{ q }}" autofocus></div><div><button class="btn primary" type="submit">{% icon 'search' %} Search</button></div></form>
+{% if q %}
+<div class="stack">
+  {% if results.cases %}<section class="card"><div class="card-head"><h2>Cases</h2></div><div class="card-body flush"><table class="table">
+    {% for c in results.cases %}<tr><td class="title-cell"><a href="{{ c.get_absolute_url }}">{{ c.title }}</a><div class="small muted mono">{{ c.reference }} · {{ c.institution.name }}</div></td><td><span class="badge status-{{ c.status }}">{{ c.get_status_display }}</span></td></tr>{% endfor %}
+  </table></div></section>{% endif %}
+  {% if results.notices %}<section class="card"><div class="card-head"><h2>Notices</h2></div><div class="card-body flush">
+    {% for n in results.notices %}{% include "includes/notice_row.html" %}{% endfor %}</div></section>{% endif %}
+  {% if results.institutions %}<section class="card"><div class="card-head"><h2>Institutions</h2></div><div class="card-body flush"><table class="table">
+    {% for i in results.institutions %}<tr><td class="title-cell"><a href="{{ i.get_absolute_url }}">{{ i.name }}</a><div class="small muted">{{ i.get_kind_display }} · {{ i.location }}</div></td></tr>{% endfor %}
+  </table></div></section>{% endif %}
+  {% if results.letters %}<section class="card"><div class="card-head"><h2>Letters</h2></div><div class="card-body flush"><table class="table">
+    {% for l in results.letters %}<tr><td class="title-cell"><a href="{{ l.get_absolute_url }}">{{ l.subject }}</a><div class="small muted">{{ l.institution.name }} · {{ l.date|date:"M j, Y"|default:"draft" }}</div></td></tr>{% endfor %}
+  </table></div></section>{% endif %}
+  {% if results.meetings %}<section class="card"><div class="card-head"><h2>Meetings</h2></div><div class="card-body flush"><table class="table">
+    {% for m in results.meetings %}<tr><td class="title-cell"><a href="{{ m.get_absolute_url }}">{{ m.title }}</a><div class="small muted">{{ m.institution.name }} · {{ m.starts_at|date:"M j, Y" }}</div></td></tr>{% endfor %}
+  </table></div></section>{% endif %}
+  {% if results.decisions %}<section class="card"><div class="card-head"><h2>Decisions</h2></div><div class="card-body flush"><table class="table">
+    {% for d in results.decisions %}<tr><td><strong>{{ d.summary }}</strong><div class="small muted">{{ d.institution.name }} · {{ d.decided_on|date:"M j, Y" }}{% if d.case %} · <a href="{{ d.case.get_absolute_url }}">{{ d.case.reference }}</a>{% endif %}</div></td></tr>{% endfor %}
+  </table></div></section>{% endif %}
+  {% if not total %}<div class="card"><div class="empty">{% icon 'search' %}Nothing found. Try fewer words, or search notices by document number.</div></div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

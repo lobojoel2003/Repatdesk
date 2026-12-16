@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Office</div><h1>Settings</h1></div></div>
+{% include "core/settings_nav.html" %}
+<form method="post" novalidate>{% csrf_token %}
+<div class="grid grid-main">
+  <div class="card"><div class="card-body">
+    <div class="form-grid">
+      {% for field in form %}{% if field.widget_type == "textarea" %}{% include "includes/field.html" with wide=True %}{% else %}{% include "includes/field.html" %}{% endif %}{% endfor %}
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">{% icon 'check' %} Save settings</button></div>
+  </div></div>
+  <section class="card"><div class="card-head"><h3>How these are used</h3></div><div class="card-body small">
+    <p><strong>Tribe and office names</strong> appear on letters and the Word letterhead.</p>
+    <p><strong>Signatory</strong> signs letters drafted from templates.</p>
+    <p><strong>Opening cases</strong>: when a new notice names the tribe, Repatdesk can open a case with its dates computed straight away, or leave every match in the inbox for staff to triage.</p>
+    <p>Users, roles and deadline rules are managed in the <a href="{% url 'admin:index' %}">admin</a>. Put people in the <em>Coordinators</em>, <em>Staff</em> or <em>Viewers</em> group.</p>
+  </div></section>
+</div>
+</form>
+{% endblock %}

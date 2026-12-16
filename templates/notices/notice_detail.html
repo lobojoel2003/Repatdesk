@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}{{ notice.document_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ notice.get_notice_type_display }}{% if notice.is_correction %} · correction{% endif %}</div>
+    <h1>{{ title_html }}</h1>
+    <p class="muted mb-0">FR Doc. {{ notice.document_number }}{% if notice.citation %} · {{ notice.citation }}{% endif %} · published {{ notice.publication_date|date:"F j, Y" }}</p>
+  </div>
+  <div class="actions">
+    {% if notice.html_url %}<a class="btn" href="{{ notice.html_url }}" rel="noopener noreferrer" target="_blank">{% icon 'external' %} Federal Register</a>{% endif %}
+    {% if notice.pdf_url %}<a class="btn" href="{{ notice.pdf_url }}" rel="noopener noreferrer" target="_blank">{% icon 'download' %} PDF</a>{% endif %}
+  </div>
+</div>
+
+{% if notice.is_demo %}<div class="banner info">{% icon 'alert' %}<p>This is a fictional demonstration notice, not a real Federal Register document.</p></div>{% endif %}
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Summary</h2></div>
+      <div class="card-body"><p>{{ abstract_html|default:"No summary provided." }}</p>
+        {% if notice.dates_text %}<p class="small"><strong>Dates.</strong> {{ notice.dates_text }}</p>{% endif %}</div>
+    </section>
+    {% if notice.match_details %}
+    <section class="card">
+      <div class="card-head"><h2>Why this notice was flagged</h2>
+        {% if notice.match_level == "named" %}<span class="badge named">{% icon 'flag' %} Names the tribe</span>{% else %}<span class="badge area">{% icon 'pin' %} Claimed area</span>{% endif %}</div>
+      <div class="card-body">
+        <ul class="match-list">
+        {% for d in notice.match_details %}
+          <li><strong>{{ d.term }}</strong> <span class="badge {% if d.level == 'named' %}named{% else %}area{% endif %}">{{ d.count }} mention{{ d.count|pluralize }}</span>
+            {% for s in d.snippets %}<blockquote><span class="muted small">{{ s.field }}:</span> {{ s.text|mark_term:d.term }}</blockquote>{% endfor %}</li>
+        {% endfor %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+    <section class="card">
+      <div class="card-head"><h2>Full text</h2></div>
+      {% if notice.full_text %}<div class="fulltext">{{ full_text_html }}</div>
+      {% else %}<div class="empty">The full text has not been downloaded. Read it on the Federal Register.</div>{% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h3>Dates</h3></div>
+      <div class="card-body">
+        <dl class="facts">
+          <dt>Published</dt><dd>{{ notice.publication_date|date:"M j, Y" }} <span class="muted small">({{ notice.publication_date|days_since }})</span></dd>
+          {% if notice.earliest_transfer_date %}
+          <dt>Transfer may occur</dt><dd><strong>{{ notice.earliest_transfer_date|date:"M j, Y" }}</strong> <span class="muted small">({{ notice.earliest_transfer_date|days_left }})</span><div class="small muted">{{ notice.transfer_date_source }}</div></dd>
+          {% endif %}
+          <dt>Institution</dt><dd>{% if institution %}<a href="{{ institution.get_absolute_url }}">{{ notice.institution_name }}</a>{% else %}{{ notice.institution_name|default:"—" }}{% endif %}
+            {% if notice.institution_city %}<div class="small muted">{{ notice.institution_city }}, {{ notice.institution_state }}</div>{% endif %}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Triage</h3><span class="badge outline">{{ notice.get_triage_status_display }}</span></div>
+      <div class="card-body">
+        {% if notice.case %}
+          {% if case_visible %}<p>Filed under <a href="{{ notice.case.get_absolute_url }}"><strong>{{ notice.case.reference }}</strong></a>: {{ notice.case.title }}</p>
+          <a class="btn primary" href="{{ notice.case.get_absolute_url }}">Open case {% icon 'arrow-right' %}</a>
+          {% else %}<p class="muted">Filed under a restricted case.</p>{% endif %}
+        {% else %}
+          {% if perms.cases.add_case %}
+          <form method="post" action="{% url 'notices:open_case' notice.document_number %}" class="mb">{% csrf_token %}
+            <button class="btn primary" type="submit">{% icon 'folder' %} Open a case</button>
+            <div class="help small muted mt-s">Creates the case and computes its dates from this notice.</div>
+          </form>
+          {% endif %}
+          {% if perms.notices.change_notice %}
+          {% if suggested_cases or other_cases %}
+          <form method="post" action="{% url 'notices:link_case' notice.document_number %}" class="mb">{% csrf_token %}
+            <label class="small muted" for="link-case">Or add to an existing case</label>
+            <div class="inline-form">
+              <select id="link-case" name="case">
+                {% if suggested_cases %}<optgroup label="Same institution">{% for c in suggested_cases %}<option value="{{ c.reference }}">{{ c.reference }} · {{ c.title|truncatechars:40 }}</option>{% endfor %}</optgroup>{% endif %}
+                <optgroup label="Other open cases">{% for c in other_cases %}<option value="{{ c.reference }}">{{ c.reference }} · {{ c.title|truncatechars:40 }}</option>{% endfor %}</optgroup>
+              </select>
+              <button class="btn" type="submit">{% icon 'link' %} Link</button>
+            </div>
+          </form>
+          {% endif %}
+          {% if notice.triage_status == "dismissed" %}
+            <p class="small muted">Dismissed{% if notice.triaged_by %} by {{ notice.triaged_by|display_name }}{% endif %}{% if notice.triage_note %}: “{{ notice.triage_note }}”{% endif %}</p>
+            <form method="post" action="{% url 'notices:reopen' notice.document_number %}">{% csrf_token %}<button class="btn small" type="submit">Return to inbox</button></form>
+          {% else %}
+          <form method="post" action="{% url 'notices:dismiss' notice.document_number %}">{% csrf_token %}
+            <label class="small muted" for="dismiss-note">Or dismiss it</label>
+            <div class="inline-form"><input id="dismiss-note" type="text" name="note" placeholder="Reason (optional)"><button class="btn danger" type="submit">{% icon 'x' %} Dismiss</button></div>
+          </form>
+          {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

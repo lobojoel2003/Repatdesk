@@ -1,0 +1,26 @@
+{% load repatdesk_tags %}<li class="deadline {{ d.urgency }}">
+  <div class="datebox"><div class="m">{{ d.due_date|date:"M" }}</div><div class="d">{{ d.due_date|date:"j" }}</div><div class="y">{{ d.due_date|date:"Y" }}</div></div>
+  <div>
+    <div class="label">{{ d.label }}</div>
+    <div class="meta">
+      {% if show_case %}<a href="{{ d.case.get_absolute_url }}">{{ d.case.reference }}</a> · {{ d.case.institution.name|truncatechars:48 }} · {% endif %}
+      {% if d.is_milestone %}<span class="badge area">{% icon 'flag' %} Milestone</span> {% endif %}{% if d.kind == "regulatory" %}<span class="badge juniper">{% icon 'gavel' %} Regulatory</span>{% elif d.kind == "internal" %}<span class="badge outline">Office target</span>{% else %}<span class="badge outline">Custom</span>{% endif %}
+      {% if d.basis %}<span title="{{ d.citation }}"> {{ d.basis }}</span>{% endif %}
+    </div>
+    {% if d.citation and not show_case %}<div class="meta">{{ d.citation }}</div>{% endif %}
+  </div>
+  <div class="right">
+    <div class="when">{% if d.is_done %}Done {{ d.completed_at|date:"M j" }}{% elif d.urgency == "passed" %}Passed{% else %}{{ d.due_date|days_left }}{% endif %}</div>
+    {% if perms.cases.change_deadline and not d.is_milestone %}
+    <form method="post" action="{% url 'cases:deadline_toggle' d.pk %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="btn link small" type="submit">{% if d.is_done %}Reopen{% else %}Mark done{% endif %}</button>
+    </form>
+    {% endif %}
+    {% if not d.is_computed and perms.cases.delete_deadline and not show_case %}
+    <form method="post" action="{% url 'cases:deadline_delete' d.pk %}" data-confirm="Remove this date?">{% csrf_token %}
+      <button class="btn link small danger" type="submit">Remove</button>
+    </form>
+    {% endif %}
+  </div>
+</li>

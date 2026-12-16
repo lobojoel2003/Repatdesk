@@ -1,0 +1,21 @@
+{% load repatdesk_tags %}<div class="notice-row">
+  <div>
+    <div>
+      {% if n.match_level == "named" %}<span class="badge named">{% icon 'flag' %} Names the tribe</span>
+      {% elif n.match_level == "area" %}<span class="badge area">{% icon 'pin' %} Claimed area</span>{% endif %}
+      <span class="badge outline">{{ n.get_notice_type_display }}</span>
+      {% if n.is_correction %}<span class="badge warn">Correction</span>{% endif %}
+      {% if n.triage_status == "dismissed" %}<span class="badge">Dismissed</span>{% endif %}
+      {% if n.case %}<span class="badge juniper">{% icon 'folder' %} {{ n.case.reference }}</span>{% endif %}
+    </div>
+    <h3><a href="{{ n.get_absolute_url }}">{{ n.institution_name|default:n.title }}</a></h3>
+    <div class="small muted">{{ n.title|truncatechars:140 }}</div>
+    {% if n.headline %}<p class="snippet">…{{ n.headline|headline }}…</p>
+    {% elif n.match_details %}<p class="snippet">Matched: {% for d in n.match_details|slice:":4" %}<strong>{{ d.term }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+  <div class="side">
+    <strong>{{ n.publication_date|date:"M j, Y" }}</strong>
+    {{ n.publication_date|days_since }}
+    {% if n.earliest_transfer_date %}<div class="mt-s">Transfer from<br><strong>{{ n.earliest_transfer_date|date:"M j" }}</strong>{{ n.earliest_transfer_date|days_left }}</div>{% endif %}
+  </div>
+</div>

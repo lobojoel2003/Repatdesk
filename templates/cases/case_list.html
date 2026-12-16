@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Cases{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Cases</h1><p class="muted mb-0">One case per notice, request or consultation, with its dates computed.</p></div>
+  {% if perms.cases.add_case %}<a class="btn primary" href="{% url 'cases:case_create' %}">{% icon 'plus' %} Open a case</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <div class="grow"><label for="cq">Search</label><input id="cq" type="search" name="q" value="{{ filters.q }}" placeholder="Reference, title or institution"></div>
+  <div><label for="cs">Status</label><select id="cs" name="status" data-autosubmit>
+    <option value="open" {% if status_filter == "open" %}selected{% endif %}>Open</option>
+    <option value="closed" {% if status_filter == "closed" %}selected{% endif %}>Closed</option>
+    <option value="all" {% if status_filter == "all" %}selected{% endif %}>All</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if status_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></div>
+  <div><label for="ck">Kind</label><select id="ck" name="kind" data-autosubmit><option value="">All kinds</option>
+    {% for v, l in kinds %}<option value="{{ v }}" {% if filters.kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label><input type="checkbox" name="mine" value="1" {% if filters.mine %}checked{% endif %}> Mine</label></div>
+  <div><button class="btn" type="submit">Filter</button></div>
+</form>
+<div class="card"><div class="card-body flush">
+  <table class="table">
+    <thead><tr><th>Case</th><th>Institution</th><th>Status</th><th>Lead</th><th>Open dates</th><th>Opened</th></tr></thead>
+    <tbody>
+    {% for c in page_obj %}
+      <tr>
+        <td class="title-cell"><a href="{{ c.get_absolute_url }}">{{ c.title|truncatechars:70 }}</a>
+          <div class="small muted"><span class="mono">{{ c.reference }}</span> · {{ c.get_kind_display }}
+            {% if c.priority == "high" %}<span class="badge danger">High priority</span>{% endif %}
+            {% if c.protocols.all %}<span class="badge lock">{% icon 'lock' %} Restricted</span>{% endif %}</div></td>
+        <td><a href="{{ c.institution.get_absolute_url }}">{{ c.institution.name|truncatechars:48 }}</a></td>
+        <td><span class="badge status-{{ c.status }}">{{ c.get_status_display }}</span></td>
+        <td class="nowrap">{{ c.lead|display_name|default:"—" }}</td>
+        <td>{{ c.open_deadlines }}</td>
+        <td class="nowrap">{{ c.opened_on|date:"M j, Y" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6"><div class="empty">{% icon 'folder' %}No cases match these filters.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

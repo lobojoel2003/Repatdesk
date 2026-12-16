@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static repatdesk_tags %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <section class="login-art">
+    <a class="brand" href="/"><img src="{% static 'img/logo.svg' %}" alt=""><div><strong>Repatdesk</strong><span>NAGPRA case desk</span></div></a>
+    <div>
+      <h1>Every notice, letter and deadline in one place.</h1>
+      <p>Repatdesk watches the Federal Register for NAGPRA notices that name your tribe or the lands you claim, computes the dates that follow, and keeps every consultation on your own server.</p>
+    </div>
+    <p class="small">Sensitive cultural information never leaves this server.</p>
+  </section>
+  <section class="login-form">
+    <div class="card">
+      <h2>Sign in</h2>
+      {% if form.errors %}<ul class="messages"><li class="error">Your username and password didn't match. Please try again.</li></ul>{% endif %}
+      <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div class="field"><label for="id_username">Username</label>{{ form.username }}</div>
+        <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn primary" type="submit">Sign in {% icon 'arrow-right' %}</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

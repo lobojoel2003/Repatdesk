@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Access protocols{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Office</div><h1>Access protocols</h1>
+  <p class="muted mb-0">Follow the tribe's own rules for who may see what. A case, letter, meeting, decision or document with protocols is visible only to people who hold every one of them, administrators included.</p></div></div>
+{% include "core/settings_nav.html" %}
+<div class="grid grid-main">
+  <section class="card"><div class="card-body flush"><table class="table">
+    <thead><tr><th>Protocol</th><th>Members</th><th>Cases</th><th>Documents</th><th></th></tr></thead>
+    <tbody>{% for p in items %}
+      <tr><td><strong>{{ p.name }}</strong><div class="small muted">{{ p.description }}</div></td>
+        <td>{% for m in p.members.all %}<span class="person">{{ m|display_name }}</span> {% empty %}<span class="muted">Nobody</span>{% endfor %}</td>
+        <td>{{ p.n_cases }}</td><td>{{ p.n_docs }}</td>
+        <td class="right"><a class="small" href="{% url 'core:protocol_edit' p.pk %}">Edit</a></td></tr>
+    {% empty %}<tr><td colspan="5"><div class="empty">{% icon 'lock' %}No protocols yet. Add one for each group that may see restricted information.</div></td></tr>{% endfor %}
+    </tbody></table></div></section>
+  <section class="card"><div class="card-head"><h3>{% if editing %}Edit “{{ editing.name }}”{% else %}New protocol{% endif %}</h3></div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+      <div class="form-actions"><button class="btn primary" type="submit">{% icon 'check' %} Save</button>{% if editing %}<a class="btn ghost" href="{% url 'core:protocols' %}">Cancel</a>{% endif %}</div>
+    </form></div></section>
+</div>
+{% endblock %}

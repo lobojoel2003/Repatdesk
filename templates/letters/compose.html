@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load repatdesk_tags %}
+{% block title %}Draft a letter{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Letters</div><h1>Draft a letter</h1>
+    <p class="muted mb-0">Pick a template and who it is for. The letter is filled in from the case, the notice and your office settings, and you can edit every word before saving.</p></div>
+</div>
+
+<form class="card mb" method="get">
+  <div class="card-body">
+    <div class="filters mb-0">
+      <div class="grow"><label for="tpl">Template</label>
+        <select id="tpl" name="template" data-autosubmit>{% for t in templates %}<option value="{{ t.slug }}" {% if template and t.pk == template.pk %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+      {% if case %}<input type="hidden" name="case" value="{{ case.reference }}">
+        <div><label>Case</label><div><a href="{{ case.get_absolute_url }}"><strong>{{ case.reference }}</strong></a></div></div>
+      {% elif institution %}<input type="hidden" name="institution" value="{{ institution.pk }}">{% endif %}
+      {% if institution %}
+      <div class="grow"><label>To</label><div><strong>{{ institution.name|truncatechars:50 }}</strong></div></div>
+      {% if contacts %}<div><label for="ctc">Contact</label><select id="ctc" name="contact" data-autosubmit><option value="">Primary contact</option>{% for c in contacts %}<option value="{{ c.pk }}" {% if request.GET.contact == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>{% endif %}
+      {% endif %}
+      <div><button class="btn" type="submit">{% icon 'refresh' %} Fill in</button></div>
+    </div>
+    {% if template %}<p class="small muted mt-s mb-0">{{ template.description }}</p>{% endif %}
+  </div>
+</form>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="save" value="1">
+  {{ form.template.as_hidden }}
+  {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <div class="grid grid-main">
+    <div class="card"><div class="card-body">
+      {% if not institution %}{% include "includes/field.html" with field=form.institution %}{% else %}{{ form.institution.as_hidden }}{% endif %}
+      {{ form.case.as_hidden }}{{ form.contact.as_hidden }}
+      {% include "includes/field.html" with field=form.subject %}
+      {% include "includes/field.html" with field=form.body %}
+    </div></div>
+    <div class="stack">
+      <section class="card"><div class="card-head"><h3>Save</h3></div><div class="card-body">
+        {% include "includes/field.html" with field=form.status %}
+        {% include "includes/field.html" with field=form.date %}
+        {% include "includes/field.html" with field=form.method %}
+        <button class="btn primary" type="submit">{% icon 'check' %} Save letter</button>
+        <p class="small muted mt-s">Saved letters can be downloaded as a Word document on {{ office.office_name }} letterhead. Recording a repatriation or consultation request as sent adds the dates that follow from it.</p>
+      </div></section>
+      <section class="card"><div class="card-head"><h3>From</h3></div><div class="card-body small">
+        <strong>{{ office.signatory_name|default:"(signatory not set)" }}</strong><br>{{ office.signatory_title }}<br>{{ office.office_name }}, {{ office.tribe_name }}
+        {% if is_coordinator %}<p class="mt-s mb-0"><a href="{% url 'core:settings' %}">Change letterhead</a></p>{% endif %}
+      </div></section>
+    </div>
+  </div>
+</form>
+{% endblock %}

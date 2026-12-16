@@ -1,0 +1,10 @@
+{% load repatdesk_tags %}{% if documents %}
+<table class="table">
+  {% for doc in documents %}
+  <tr><td class="title-cell"><a href="{% url 'cases:document_download' doc.pk %}">{% icon 'file' %} {{ doc.title }}</a>
+    {% if doc.protocols.all %}<span class="badge lock">{% icon 'lock' %}</span>{% endif %}
+    <div class="small muted">{{ doc.original_filename }} · {{ doc.size|filesize }} · {{ doc.uploaded_at|date:"M j, Y" }}</div></td>
+    {% if perms.cases.delete_document %}<td class="right"><form method="post" action="{% url 'cases:document_delete' doc.pk %}" data-confirm="Delete this document permanently?">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn link small danger" type="submit">Delete</button></form></td>{% endif %}</tr>
+  {% endfor %}
+</table>
+{% else %}<div class="empty">{% icon 'lock' %}No documents. Uploads are encrypted on this server.</div>{% endif %}
