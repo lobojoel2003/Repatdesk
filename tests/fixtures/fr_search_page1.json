@@ -1,0 +1,39 @@
+{
+  "count": 3,
+  "description": "Documents matching '\"Native American Graves Protection and Repatriation Act\"'",
+  "total_pages": 2,
+  "next_page_url": "https://fr.test/api/v1/documents.json?page=2",
+  "results": [
+    {
+      "abstract": "In accordance with the Native American Graves Protection and Repatriation Act (NAGPRA), the University of Example has completed an inventory of human remains and associated funerary objects and has determined that there is a cultural affiliation between the human remains and associated funerary objects and Indian Tribes or Native Hawaiian organizations in this notice.",
+      "action": "Notice.",
+      "agencies": [
+        {"raw_name": "DEPARTMENT OF THE INTERIOR", "name": "Interior Department", "id": 253, "slug": "interior-department"},
+        {"raw_name": "National Park Service", "name": "National Park Service", "id": 362, "slug": "national-park-service"}
+      ],
+      "citation": "91 FR 10234",
+      "dates": "Repatriation of the human remains and associated funerary objects in this notice may occur on or after April 6, 2026.",
+      "document_number": "2026-04001",
+      "html_url": "https://www.federalregister.gov/documents/2026/03/06/2026-04001/notice-of-inventory-completion-university-of-example-springfield-ks",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-03-06/pdf/2026-04001.pdf",
+      "publication_date": "2026-03-06",
+      "raw_text_url": "https://fr.test/documents/full_text/text/2026/03/06/2026-04001.txt",
+      "title": "Notice of Inventory Completion: University of Example, Springfield, KS",
+      "type": "Notice"
+    },
+    {
+      "abstract": "In accordance with the Native American Graves Protection and Repatriation Act (NAGPRA), the Example County Museum intends to repatriate certain cultural items that meet the definition of sacred objects.",
+      "action": "Notice.",
+      "agencies": [{"raw_name": "National Park Service", "name": "National Park Service", "id": 362, "slug": "national-park-service"}],
+      "citation": "91 FR 10240",
+      "dates": "Repatriation of the cultural items in this notice may occur on or after April 6, 2026.",
+      "document_number": "2026-04002",
+      "html_url": "https://www.federalregister.gov/documents/2026/03/06/2026-04002/x",
+      "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-03-06/pdf/2026-04002.pdf",
+      "publication_date": "2026-03-06",
+      "raw_text_url": "https://fr.test/documents/full_text/text/2026/03/06/2026-04002.txt",
+      "title": "Notice of Intent To Repatriate Cultural Items: Example County Museum, Riverton, WY",
+      "type": "Notice"
+    }
+  ]
+}
