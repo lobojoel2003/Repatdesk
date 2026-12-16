@@ -6,6 +6,12 @@ All notable changes to Repatdesk are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Release workflow: release notes no longer include the changelog's link definitions, name the
+  `env.example` asset correctly, and a release drafted on GitHub before its tag is pushed now gets
+  its title set.
+
 ## [1.0.0] - 2026-12-16
 
 First public release.

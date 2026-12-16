@@ -139,9 +139,11 @@ jobs:
           DIGEST: ${{ needs.image.outputs.digest }}
         run: |
           set -eu
+          # The version's section, without the link definitions at the end of the file.
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
             found && /^## \[/ {exit}
+            found && /^\[[^]]+\]: / {next}
             found {print}
           ' CHANGELOG.md > notes.md
           {
@@ -154,7 +156,7 @@ jobs:
             echo
             echo "Image digest: \`$DIGEST\` · build ${{ github.run_number }} · commit ${GITHUB_SHA::7}"
             echo
-            echo "Download \`docker-compose.yml\` and \`.env.example\` below, or see the [deployment guide](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/deployment.md)."
+            echo "Download \`docker-compose.yml\` and \`env.example\` (save it as \`.env\`) below, or see the [deployment guide](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/deployment.md)."
           } >> notes.md
           mkdir -p dist
           cp docker-compose.yml dist/docker-compose.yml
@@ -173,7 +175,8 @@ jobs:
           FLAGS=""
           [ "$PRERELEASE" = "true" ] && FLAGS="--prerelease"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes-file notes.md
+            # A release drafted on GitHub before the tag was pushed gets the same title and notes.
+            gh release edit "$TAG" --title "Repatdesk $TAG" --notes-file notes.md
             gh release upload "$TAG" dist/* --clobber
           else
             gh release create "$TAG" dist/* --title "Repatdesk $TAG" --notes-file notes.md --verify-tag $FLAGS
