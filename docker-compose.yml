@@ -1,0 +1,56 @@
+# Self-hosted Repatdesk: web app, daily scheduler and PostgreSQL.
+#
+#   cp .env.example .env        # then fill in the secrets
+#   docker compose up -d
+#   docker compose exec web python manage.py add_user yourname --role coordinator
+#
+# Data lives in two named volumes: `db` (PostgreSQL) and `documents`
+# (encrypted uploads). Back up both, and keep the encryption keys safe.
+
+x-app: &app
+  image: ${REPATDESK_IMAGE:-ghcr.io/lobojoel2003/repatdesk:latest}
+  build:
+    context: .
+    args:
+      VERSION: ${REPATDESK_VERSION:-dev}
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://${POSTGRES_USER:-repatdesk}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-repatdesk}
+  volumes:
+    - documents:/data
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-repatdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-repatdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    <<: *app
+    command: ["web"]
+    ports:
+      - "${REPATDESK_PORT:-8000}:8000"
+
+  scheduler:
+    <<: *app
+    command: ["scheduler"]
+    healthcheck:
+      disable: true
+
+volumes:
+  db:
+  documents:
