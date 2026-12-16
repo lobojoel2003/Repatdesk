@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in Repatdesk does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. **Do not include any culturally sensitive information,
+        case details, names of ancestors or items, or data from your server.** Describe the problem
+        with made-up examples instead. Report security issues privately (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version and build
+      description: Shown at the bottom of the sidebar, or run `python manage.py buildinfo`.
+      placeholder: 1.0.0 (build 12, 1a2b3c4)
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines with anything sensitive removed.
+      render: text

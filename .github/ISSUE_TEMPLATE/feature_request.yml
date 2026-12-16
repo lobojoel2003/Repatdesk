@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest something that would help a tribal office.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the work your office does today and where it is hard.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: textarea
+    id: protocols
+    attributes:
+      label: Cultural or legal considerations
+      description: Anything about access protocols, confidentiality or the regulations we should know.
